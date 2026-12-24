@@ -1,0 +1,81 @@
+name: Update mod docs
+
+# Tells fireball1725.ca that a mod was released, so its guide and scenes there
+# are exported again.
+#
+# This only starts mod-data.yml in the site's repo, which does the export and
+# opens the PR. A mod needs one job and one secret, and nothing about the site
+# or the export has to be copied into it.
+#
+# Skips itself when no token is configured, like deploy-bump.yml. When the site
+# can't be started the job fails, but it runs last, so the release is already
+# out. "Re-run failed jobs" tries it again.
+#
+# Caller, as the last job of a release workflow. For one that runs on a tag:
+#
+#   website:
+#     name: Update the website
+#     needs: upload
+#     permissions: {}
+#     uses: FireBall1725/workflows/.github/workflows/update-mod-docs.yml@v1
+#     secrets:
+#       SITE_UPDATE_TOKEN: ${{ secrets.SITE_UPDATE_TOKEN }}
+#
+# One that makes the tag itself has to say which:
+#
+#   website:
+#     name: Update the website
+#     needs: [build, publish]
+#     if: ${{ needs.publish.result == 'success' }}
+#     permissions: {}
+#     uses: FireBall1725/workflows/.github/workflows/update-mod-docs.yml@v1
+#     with:
+#       ref: ${{ needs.build.outputs.tag }}
+#     secrets:
+#       SITE_UPDATE_TOKEN: ${{ secrets.SITE_UPDATE_TOKEN }}
+
+on:
+  workflow_call:
+    inputs:
+      mod:
+        description: >
+          The mod's file in the site's src/content/mods, without .md. The repo's
+          name in lower case when left out.
+        type: string
+        default: ""
+      ref:
+        description: The tag to export. The tag this run is for when left out.
+        type: string
+        default: ""
+    secrets:
+      SITE_UPDATE_TOKEN:
+        description: >
+          A fine-grained token for the site's repo alone, with Actions read and
+          write. It can start the site's workflows and can't change its files.
+        required: false
+
+jobs:
+  start:
+    name: Start the export
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start the export
+        env:
+          GH_TOKEN: ${{ secrets.SITE_UPDATE_TOKEN }}
+          MOD: ${{ inputs.mod || github.event.repository.name }}
+          REF: ${{ inputs.ref || (github.ref_type == 'tag' && github.ref_name) || '' }}
+          SITE: FireBall1725/fireball1725-ca
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::SITE_UPDATE_TOKEN is not set; the website was not told about this release."
+            exit 0
+          fi
+          if [ -z "$REF" ]; then
+            echo "::error::This run is not for a tag, so the caller has to pass ref."
+            exit 1
+          fi
+          mod=$(printf '%s' "$MOD" | tr '[:upper:]' '[:lower:]')
+          gh workflow run mod-data.yml --repo "$SITE" --ref main -f mod="$mod" -f ref="$REF"
+          echo "Asked the website to export \`$mod\` at \`$REF\`. It opens a PR there when it's done." >> "$GITHUB_STEP_SUMMARY"
