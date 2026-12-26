@@ -12,6 +12,8 @@
 #
 #   security add-generic-password -a "$USER" -s ci/DISCORD_RELEASES_WEBHOOK -w
 #   security add-generic-password -a "$USER" -s ci/HOMELAB_DEPLOY_TOKEN -w
+#   security add-generic-password -a "$USER" -s ci/SITE_UPDATE_TOKEN -w
+#   security add-generic-password -a "$USER" -s ci/MOD_SOURCE_TOKEN -w
 #
 # Rotate with -U to overwrite the existing entry:
 #
@@ -48,10 +50,23 @@ DEPLOY_REPOS=(
   pcexpress-mcp-server
 )
 
+# Mods whose release updates their guide on fireball1725.ca. Add a repo here
+# when it gets the update-mod-docs.yml job.
+WEBSITE_REPOS=(
+  ae2-lights
+)
+
+# The site itself, which reads the mods' source to export them.
+SITE_REPOS=(
+  fireball1725-ca
+)
+
 repos_for() {
   case "$1" in
     DISCORD_RELEASES_WEBHOOK) printf '%s\n' "${ANNOUNCE_REPOS[@]}" ;;
     HOMELAB_DEPLOY_TOKEN)     printf '%s\n' "${DEPLOY_REPOS[@]}" ;;
+    SITE_UPDATE_TOKEN)        printf '%s\n' "${WEBSITE_REPOS[@]}" ;;
+    MOD_SOURCE_TOKEN)         printf '%s\n' "${SITE_REPOS[@]}" ;;
     *) echo "unknown secret '$1'" >&2; return 1 ;;
   esac
 }
@@ -63,7 +78,7 @@ from_keychain() {
 if [ $# -gt 0 ]; then
   SECRETS=("$@")
 else
-  SECRETS=(DISCORD_RELEASES_WEBHOOK HOMELAB_DEPLOY_TOKEN)
+  SECRETS=(DISCORD_RELEASES_WEBHOOK HOMELAB_DEPLOY_TOKEN SITE_UPDATE_TOKEN MOD_SOURCE_TOKEN)
 fi
 
 for name in "${SECRETS[@]}"; do
@@ -85,7 +100,7 @@ for name in "${SECRETS[@]}"; do
         https://discord.com/api/webhooks/*|https://discordapp.com/api/webhooks/*) ;;
         *) echo "  that does not look like a Discord webhook URL; skipping"; continue ;;
       esac ;;
-    HOMELAB_DEPLOY_TOKEN)
+    HOMELAB_DEPLOY_TOKEN|SITE_UPDATE_TOKEN|MOD_SOURCE_TOKEN)
       case "$value" in
         ghp_*|github_pat_*) ;;
         *) echo "  that does not look like a GitHub token; skipping"; continue ;;

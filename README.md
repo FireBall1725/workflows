@@ -54,6 +54,7 @@ triggers a sync.
 | `.github/workflows/ci-*.yml` | Per-language CI: build, test, lint, formatting |
 | `.github/workflows/release-container.yml` | The three channels, GHCR, tag, Release |
 | `.github/workflows/announce-discord.yml` | Posts a release to `#releases` |
+| `.github/workflows/update-mod-docs.yml` | After a mod's release, starts the export of its guide to fireball1725.ca |
 | `actions/compute-version` | The single copy of the version algorithm |
 | `actions/changelog` | git-cliff wrapper |
 | `actions/discord-embed` | Builds the embed inside Discord's limits |
